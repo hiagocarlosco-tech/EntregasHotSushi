@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Entregas - Restaurante Japonês</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        @media print {
+            .no-print { display: none; }
+            body { background: white; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen">
+        <header class="bg-red-600 text-white shadow-lg no-print">
+            <div class="max-w-7xl mx-auto px-4 py-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold">🍱 Sistema de Entregas</h1>
+                        <p class="text-sm opacity-90">Restaurante Japonês - Gestão Completa</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="exportData()" class="px-4 py-2 bg-white text-red-600 rounded-lg hover:bg-gray-100 text-sm font-semibold">
+                            💾 Backup
+                        </button>
+                        <button onclick="document.getElementById('importFile').click()" class="px-4 py-2 bg-white text-red-600 rounded-lg hover:bg-gray-100 text-sm font-semibold">
+                            📥 Restaurar
+                        </button>
+                        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="bg-white shadow no-print">
+            <div class="max-w-7xl mx-auto px-4">
+                <nav class="flex gap-1">
+                    <button onclick="changeTab('entregas')" class="tab-btn px-6 py-3 font-semibold border-b-2 border-red-600 text-red-600" data-tab="entregas">
+                        📦 Entregas
+                    </button>
+                    <button onclick="changeTab('rotas')" class="tab-btn px-6 py-3 font-semibold text-gray-600 hover:text-gray-800" data-tab="rotas">
+                        🗺️ Rotas
+                    </button>
+                    <button onclick="changeTab('embalagem')" class="tab-btn px-6 py-3 font-semibold text-gray-600 hover:text-gray-800" data-tab="embalagem">
+                        📋 Embalagem
+                    </button>
+                    <button onclick="changeTab('relatorios')" class="tab-btn px-6 py-3 font-semibold text-gray-600 hover:text-gray-800" data-tab="relatorios">
+                        📊 Relatórios
+                    </button>
+                    <button onclick="changeTab('config')" class="tab-btn px-6 py-3 font-semibold text-gray-600 hover:text-gray-800" data-tab="config">
+                        ⚙️ Configurações
+                    </button>
+                </nav>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 py-6">
+            
+            <!-- ABA ENTREGAS -->
+            <div id="entregas" class="tab-content active">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <h2 class="text-xl font-bold mb-4">➕ Nova Entrega</h2>
+                        <form onsubmit="addDelivery(event)" class="space-y-3">
+                            <input type="text" id="clientName" placeholder="Nome do Cliente *" required class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-red-500 focus:outline-none">
+                            <input type="tel" id="clientPhone" placeholder="Telefone *" required class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-red-500 focus:outline-none">
+                            <input type="text" id="address" placeholder="Endereço Completo *" required class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-red-500 focus:outline-none">
+                            <input type="text" id="district" placeholder="Bairro *" required class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-red-500 focus:outline-none">
+                            <input type="text" id="reference" placeholder="Ponto de Referência" class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-red-500 focus:outline-none">
+                            <select id="priority" class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-red-500 focus:outline-none">
+                                <option value="normal">Prioridade Normal</option>
+                                <option value="urgent">🔴 Urgente</option>
+                                <option value="low">Baixa Prioridade</option>
+                            </select>
+                            <input type="number" id="orderValue" placeholder="Valor do Pedido (R$)" step="0.01" class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-red-500 focus:outline-none">
+                            <textarea id="orderItems" placeholder="Itens do Pedido (opcional)" rows="2" class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-red-500 focus:outline-none"></textarea>
+                            <button type="submit" class="w-full bg-red-600 text-white py-3 rounded-lg hover:bg-red-700 font-semibold">
+                                ➕ Adicionar Entrega
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold">📦 Entregas Pendentes</h2>
+                            <span id="deliveryCount" class="bg-red-600 text-white px-3 py-1 rounded-full font-bold text-sm">0</span>
+                        </div>
+                        <div id="deliveriesList" class="space-y-2 max-h-96 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA ROTAS -->
+            <div id="rotas" class="tab-content">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <h2 class="text-xl font-bold mb-4">👥 Entregadores</h2>
+                        <form onsubmit="addDeliveryman(event)" class="space-y-3 mb-4">
+                            <input type="text" id="deliverymanName" placeholder="Nome *" required class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-red-500 focus:outline-none">
+                            <select id="vehicle" class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-red-500 focus:outline-none">
+                                <option value="moto">🏍️ Moto</option>
+                                <option value="carro">🚗 Carro</option>
+                                <option value="bicicleta">🚴 Bicicleta</option>
+                            </select>
+                            <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 font-semibold">
+                                Adicionar Entregador
+                            </button>
+                        </form>
+                        <div id="deliverymenList" class="space-y-2 mb-4"></div>
+                        <button onclick="generateRoutes()" class="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 font-semibold">
+                            🗺️ Gerar Rotas Otimizadas
+                        </button>
+                    </div>
+
+                    <div class="lg:col-span-2 bg-white rounded-xl shadow p-6">
+                        <h2 class="text-xl font-bold mb-4">🗺️ Rotas Otimizadas</h2>
+                        <div id="routesList" class="space-y-4"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA EMBALAGEM -->
+            <div id="embalagem" class="tab-content">
+                <div class="bg-white rounded-xl shadow p-6">
+                    <h2 class="text-xl font-bold mb-4">📋 Lista de Embalagem</h2>
+                    <div class="mb-4 flex gap-2">
+                        <button onclick="window.print()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">
+                            🖨️ Imprimir Lista
+                        </button>
+                        <button onclick="markAllPacked()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold">
+                            ✅ Marcar Todos Embalados
+                        </button>
+                    </div>
+                    <div id="packingList" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- ABA RELATÓRIOS -->
+            <div id="relatorios" class="tab-content">
+                <div class="space-y-6">
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <h2 class="text-xl font-bold mb-4">📅 Filtros de Relatório</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold mb-2">Data Início</label>
+                                <input type="date" id="reportStartDate" class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold mb-2">Data Fim</label>
+                                <input type="date" id="reportEndDate" class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg">
+                            </div>
+                            <div class="flex items-end">
+                                <button onclick="generateReport()" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 font-semibold">
+                                    📊 Gerar Relatório
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="bg-white rounded-xl shadow p-6">
+                            <div class="text-gray-600 text-sm font-semibold">Total de Entregas</div>
+                            <div id="statTotalDeliveries" class="text-3xl font-bold text-red-600">0</div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow p-6">
+                            <div class="text-gray-600 text-sm font-semibold">Faturamento Total</div>
+                            <div id="statRevenue" class="text-3xl font-bold text-green-600">R$ 0</div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow p-6">
+                            <div class="text-gray-600 text-sm font-semibold">Ticket Médio</div>
+                            <div id="statAvgTicket" class="text-3xl font-bold text-blue-600">R$ 0</div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow p-6">
+                            <div class="text-gray-600 text-sm font-semibold">Média por Dia</div>
+                            <div id="statAvgDaily" class="text-3xl font-bold text-purple-600">0</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <h3 class="text-lg font-bold mb-4">📋 Histórico Detalhado</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-100">
+                                    <tr>
+                                        <th class="px-4 py-2 text-left">Data</th>
+                                        <th class="px-4 py-2 text-left">Cliente</th>
+                                        <th class="px-4 py-2 text-left">Bairro</th>
+                                        <th class="px-4 py-2 text-left">Entregador</th>
+                                        <th class="px-4 py-2 text-right">Valor</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="reportTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <h3 class="text-lg font-bold mb-4">📍 Entregas por Bairro</h3>
+                        <div id="districtChart" class="space-y-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA CONFIGURAÇÕES -->
+            <div id="config" class="tab-content">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <h2 class="text-xl font-bold mb-4">⚙️ Configurações do Sistema</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold mb-2">Tempo Médio por Entrega (minutos)</label>
+                                <input type="number" id="avgDeliveryTime" value="15" class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold mb-2">Nome do Restaurante</label>
+                                <input type="text" id="restaurantName" value="Restaurante Japonês" class="w-full px-4 py-2 border-2 border-gray-200 rounded-lg">
+                            </div>
+                            <button onclick="saveConfig()" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 font-semibold">
+                                💾 Salvar Configurações
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <h2 class="text-xl font-bold mb-4">🗑️ Gerenciamento de Dados</h2>
+                        <div class="space-y-4">
+                            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                                <h3 class="font-semibold text-blue-900 mb-2">💡 Dica Importante</h3>
+                                <p class="text-sm text-blue-800">Faça backup regular dos seus dados usando o botão "Backup" no topo da página!</p>
+                            </div>
+                            <button onclick="clearOldData()" class="w-full bg-yellow-600 text-white py-2 rounded-lg hover:bg-yellow-700 font-semibold">
+                                🧹 Limpar Histórico Antigo (30+ dias)
+                            </button>
+                            <button onclick="clearAllData()" class="w-full bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 font-semibold">
+                                ⚠️ Limpar Todos os Dados
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 bg-white rounded-xl shadow p-6">
+                    <h2 class="text-xl font-bold mb-4">📖 Instruções de Uso</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h3 class="font-semibold text-lg mb-2">1️⃣ Adicionar Entregas</h3>
+                            <p class="text-sm text-gray-700">Vá para a aba "Entregas" e cadastre cada pedido com nome, telefone, endereço e bairro do cliente.</p>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-lg mb-2">2️⃣ Cadastrar Entregadores</h3>
+                            <p class="text-sm text-gray-700">Na aba "Rotas", adicione os entregadores disponíveis no turno com seus respectivos veículos.</p>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-lg mb-2">3️⃣ Gerar Rotas</h3>
+                            <p class="text-sm text-gray-700">Clique em "Gerar Rotas Otimizadas" para distribuir automaticamente as entregas entre os entregadores.</p>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-lg mb-2">4️⃣ Controlar Embalagem</h3>
+                            <p class="text-sm text-gray-700">Use a aba "Embalagem" para marcar os pedidos que já foram embalados e estão prontos.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        var deliveries = [];
+        var deliverymen = [];
+        var routes = [];
+        var history = [];
+        var config = {
+            avgDeliveryTime: 15,
+            restaurantName: 'Restaurante Japonês'
+        };
+
+        loadData();
+
+        function loadData() {
+            try {
+                var saved = localStorage.getItem('deliverySystemData');
+                if (saved) {
+                    var data = JSON.parse(saved);
+                    deliveries = data.deliveries || [];
+                    deliverymen = data.deliverymen || [];
+                    routes = data.routes || [];
+                    history = data.history || [];
+                    config = data.config || config;
+                    updateAllDisplays();
+                    updateConfigFields();
+                }
+            } catch(e) {
+                console.error('Erro ao carregar dados', e);
+            }
+        }
+
+        function saveData() {
+            var data = {
+                deliveries: deliveries,
+                deliverymen: deliverymen,
+                routes: routes,
+                history: history,
+                config: config,
+                lastUpdate: new Date().toISOString()
+            };
+            localStorage.setItem('deliverySystemData', JSON.stringify(data));
+        }
+
+        function addDelivery(e) {
+            e.preventDefault();
+            var delivery = {
+                id: Date.now(),
+                clientName: document.getElementById('clientName').value,
+                clientPhone: document.getElementById('clientPhone').value,
+                address: document.getElementById('address').value,
+                district: document.getElementById('district').value,
+                reference: document.getElementById('reference').value,
+                priority: document.getElementById('priority').value,
+                orderValue: parseFloat(document.getElementById('orderValue').value) || 0,
+                orderItems: document.getElementById('orderItems').value,
+                status: 'pending',
+                packed: false,
+                createdAt: new Date().toISOString(),
+                time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+            };
+            
+            deliveries.push(delivery);
+            saveData();
+            updateAllDisplays();
+            e.target.reset();
+            alert('✅ Entrega adicionada com sucesso!');
+        }
+
+        function addDeliveryman(e) {
+            e.preventDefault();
+            var deliveryman = {
+                id: Date.now(),
+                name: document.getElementById('deliverymanName').value,
+                vehicle: document.getElementById('vehicle').value,
+                active: true
+            };
+            
+            deliverymen.push(deliveryman);
+            saveData();
+            updateDeliverymenList();
+            e.target.reset();
+            alert('✅ Entregador adicionado!');
+        }
+
+        function removeDelivery(id) {
+            if (confirm('❌ Remover esta entrega?')) {
+                deliveries = deliveries.filter(function(d) { return d.id !== id; });
+                saveData();
+                updateAllDisplays();
+            }
+        }
+
+        function removeDeliveryman(id) {
+            if (confirm('❌ Remover este entregador?')) {
+                deliverymen = deliverymen.filter(function(d) { return d.id !== id; });
+                saveData();
+                updateDeliverymenList();
+            }
+        }
+
+        function generateRoutes() {
+            var pending = deliveries.filter(function(d) { return d.status === 'pending'; });
+            var active = deliverymen.filter(function(d) { return d.active; });
+
+            if (pending.length === 0) {
+                alert('⚠️ Não há entregas pendentes!');
+                return;
+            }
+            if (active.length === 0) {
+                alert('⚠️ Adicione entregadores primeiro!');
+                return;
+            }
+
+            var sorted = pending.sort(function(a, b) {
+                var priority = { urgent: 0, normal: 1, low: 2 };
+                return priority[a.priority] - priority[b.priority];
+            });
+
+            routes = [];
+            var deliveriesPerPerson = Math.ceil(sorted.length / active.length);
+
+            active.forEach(function(deliveryman, idx) {
+                var start = idx * deliveriesPerPerson;
+                var end = Math.min(start + deliveriesPerPerson, sorted.length);
+                var routeDeliveries = sorted.slice(start, end);
+
+                if (routeDeliveries.length > 0) {
+                    routes.push({
+                        id: Date.now() + idx,
+                        deliveryman: deliveryman,
+                        deliveries: routeDeliveries,
+                        status: 'pending',
+                        estimatedTime: routeDeliveries.length * config.avgDeliveryTime,
+                        createdAt: new Date().toISOString()
+                    });
+                }
+            });
+
+            saveData();
+            updateRoutesList();
+            alert('✅ ' + routes.length + ' rotas geradas com sucesso!');
+        }
+
+        function startRoute(routeId) {
+            var route = routes.find(function(r) { return r.id === routeId; });
+            if (route && confirm('🚚 Iniciar esta rota?')) {
+                route.status = 'in_progress';
+                route.startedAt = new Date().toISOString();
+                route.deliveries.forEach(function(d) {
+                    var delivery = deliveries.find(function(del) { return del.id === d.id; });
+                    if (delivery) delivery.status = 'in_transit';
+                });
+                saveData();
+                updateAllDisplays();
+            }
+        }
+
+        function completeRoute(routeId) {
+            var route = routes.find(function(r) { return r.id === routeId; });
+            if (route && confirm('✅ Concluir esta rota?')) {
+                route.status = 'completed';
+                route.completedAt = new Date().toISOString();
+                route.deliveries.forEach(function(d) {
+                    var delivery = deliveries.find(function(del) { return del.id === d.id; });
+                    if (delivery) {
+                        delivery.status = 'completed';
+                        var historyItem = {
+                            id: delivery.id,
+                            clientName: delivery.clientName,
+                            clientPhone: delivery.clientPhone,
+                            address: delivery.address,
+                            district: delivery.district,
+                            orderValue: delivery.orderValue,
+                            orderItems: delivery.orderItems,
+                            completedAt: new Date().toISOString(),
+                            deliveryman: route.deliveryman.name,
+                            vehicle: route.deliveryman.vehicle
+                        };
+                        history.push(historyItem);
+                    }
+                });
+                deliveries = deliveries.filter(function(d) { return d.status !== 'completed'; });
+                saveData();
+                updateAllDisplays();
+                alert('✅ Rota concluída com sucesso!');
+            }
+        }
+
+        function togglePacked(id) {
+            var delivery = deliveries.find(function(d) { return d.id === id; });
+            if (delivery) {
+                delivery.packed = !delivery.packed;
+                saveData();
+                updatePackingList();
+            }
+        }
+
+        function markAllPacked() {
+            deliveries.forEach(function(d) { 
+                if (d.status === 'pending') {
+                    d.packed = true;
+                }
+            });
+            saveData();
+            updatePackingList();
+            alert('✅ Todos marcados como embalados!');
+        }
+
+        function updateDeliveriesList() {
+            var list = document.getElementById('deliveriesList');
+            var pending = deliveries.filter(function(d) { return d.status === 'pending'; });
+            
+            document.getElementById('deliveryCount').textContent = pending.length;
+
+            if (pending.length === 0) {
+                list.innerHTML = '<div class="text-center py-8 text-gray-400">📭 Nenhuma entrega pendente</div>';
+                return;
+            }
+
+            list.innerHTML = pending.map(function(d) {
+                var borderColor = d.priority === 'urgent' ? 'border-red-500' : 'border-gray-300';
+                var priorityBadge = d.priority === 'urgent' ? 'bg-red-100 text-red-700' : 
+                                   d.priority === 'low' ? 'bg-gray-100 text-gray-600' : 'bg-blue-100 text-blue-700';
+                var priorityText = d.priority === 'urgent' ? '🔴 Urgente' : 
+                                  d.priority === 'low' ? 'Baixa' : 'Normal';
+                
+                return '<div class="border-l-4 ' + borderColor + ' bg-gray-50 p-3 rounded-lg">' +
+                    '<div class="flex justify-between items-start">' +
+                    '<div class="flex-1">' +
+                    '<div class="font-bold text-gray-800">' + d.clientName + '</div>' +
+                    '<div class="text-sm text-gray-600">📞 ' + d.clientPhone + '</div>' +
+                    '<div class="text-sm text-gray-700 mt-1">📍 ' + d.address + '</div>' +
+                    '<div class="text-sm text-gray-600">🏘️ ' + d.district + '</div>' +
+                    (d.reference ? '<div class="text-xs text-gray-500 mt-1">📌 ' + d.reference + '</div>' : '') +
+                    '<div class="flex gap-2 mt-2 flex-wrap">' +
+                    '<span class="text-xs px-2 py-1 rounded font-semibold ' + priorityBadge + '">' + priorityText + '</span>' +
+                    (d.orderValue > 0 ? '<span class="text-xs px-2 py-1 bg-green-100 text-green-700 rounded font-semibold">💰 R$ ' + d.orderValue.toFixed(2) + '</span>' : '') +
+                    '<span class="text-xs px-2 py-1 bg-purple-100 text-purple-700 rounded">🕐 ' + d.time + '</span>' +
+                    '</div>' +
+                    '</div>' +
+                    '<button onclick="removeDelivery(' + d.id + ')" class="text-red-500 hover:text-red-700 ml-2 font-bold">❌</button>' +
+                    '</div></div>';
+            }).join('');
+        }
+
+        function updateDeliverymenList() {
+            var list = document.getElementById('deliverymenList');
+            var active = deliverymen.filter(function(d) { return d.active; });
+
+            if (active.length === 0) {
+                list.innerHTML = '<div class="text-center py-4 text-gray-400 text-sm">👤 Nenhum entregador cadastrado</div>';
+                return;
+            }
+
+            list.innerHTML = active.map(function(d) {
+                var vehicleIcon = d.vehicle === 'moto' ? '🏍️' : d.vehicle === 'carro' ? '🚗' : '🚴';
+                var vehicleText = d.vehicle === 'moto' ? 'Moto' : d.vehicle === 'carro' ? 'Carro' : 'Bicicleta';
+                
+                return '<div class="bg-gray-50 p-3 rounded-lg flex justify-between items-center border border-gray-200">' +
+                    '<div>' +
+                    '<div class="font-semibold text-gray-800">' + d.name + '</div>' +
+                    '<div class="text-sm text-gray-600">' + vehicleIcon + ' ' + vehicleText + '</div>' +
+                    '</div>' +
+                    '<button onclick="removeDeliveryman(' + d.id + ')" class="text-red-500 hover:text-red-700 font-bold">❌</button>' +
+                    '</div>';
